@@ -1,6 +1,6 @@
 // Робота без інтернету: файли програми зберігаються на пристрої.
 // Після кожного оновлення програми збільш номер версії нижче.
-const VERSION = 'miy-planer-v7';
+const VERSION = 'miy-planer-v8';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'db.js', 'ink.js', 'sched.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

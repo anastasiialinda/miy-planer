@@ -9,7 +9,12 @@ const storeOf = k => (k.startsWith('ink:') ? 'ink' : 'kv');
 function req(r) {
   return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
-const st = (name, mode = 'readonly') => idb.transaction(name, mode).objectStore(name);
+// Safari на iPhone іноді закриває базу, коли програма у фоні — тоді відкриваємо її знову
+async function st(name, mode = 'readonly') {
+  if (!idb) idb = await openDb();
+  try { return idb.transaction(name, mode).objectStore(name); }
+  catch (e) { try { idb.close(); } catch (x) {} idb = await openDb(); return idb.transaction(name, mode).objectStore(name); }
+}
 
 function openDb() {
   return new Promise((res, rej) => {
@@ -19,14 +24,14 @@ function openDb() {
       d.createObjectStore('kv', { keyPath: 'key' });
       d.createObjectStore('ink', { keyPath: 'key' });
     };
-    r.onsuccess = () => res(r.result);
+    r.onsuccess = () => { const d = r.result; d.onclose = () => { if (idb === d) idb = null; }; d.onversionchange = () => { d.close(); if (idb === d) idb = null; }; res(d); };
     r.onerror = () => rej(r.error);
   });
 }
 
 export async function init() {
   idb = await openDb();
-  const all = await req(st('kv').getAll());
+  const all = await req((await st('kv')).getAll());
   for (const r of all) if (!r.deleted) mem.set(r.key, r.data);
   try { await navigator.storage?.persist?.(); } catch (e) {}
 }
@@ -35,7 +40,7 @@ export const get = k => mem.get(k);
 export const list = prefix => [...mem.entries()].filter(([k]) => k.startsWith(prefix));
 
 export async function getInk(k) {
-  const r = await req(st('ink').get(k));
+  const r = await req((await st('ink')).get(k));
   return r && !r.deleted ? r.data : null;
 }
 
@@ -43,13 +48,13 @@ export async function getInk(k) {
 export async function put(k, data) {
   const rec = { key: k, data, updated: Date.now(), dirty: 1, deleted: data == null };
   if (storeOf(k) === 'kv') { if (data == null) mem.delete(k); else mem.set(k, data); }
-  await req(st(storeOf(k), 'readwrite').put(rec));
+  await req((await st(storeOf(k), 'readwrite')).put(rec));
   schedulePush();
 }
 
 export async function exportAll() {
-  const kv = await req(st('kv').getAll());
-  const ink = await req(st('ink').getAll());
+  const kv = await req((await st('kv')).getAll());
+  const ink = await req((await st('ink')).getAll());
   return { app: 'miy-planer', at: new Date().toISOString(), kv, ink };
 }
 
@@ -99,10 +104,11 @@ export async function signOut() { if (sb) await sb.auth.signOut(); }
 
 function schedulePush() { clearTimeout(pushT); pushT = setTimeout(syncNow, 1500); }
 
-async function dirty(name) { return (await req(st(name).getAll())).filter(r => r.dirty); }
-function clearDirty(name, k, updated) {
+async function dirty(name) { return (await req((await st(name)).getAll())).filter(r => r.dirty); }
+async function clearDirty(name, k, updated) {
+  const s = await st(name, 'readwrite');
   return new Promise(res => {
-    const s = st(name, 'readwrite'); const g = s.get(k);
+    const g = s.get(k);
     g.onsuccess = () => { const c = g.result; if (c && c.updated === updated) { c.dirty = 0; s.put(c); } };
     s.transaction.oncomplete = res; s.transaction.onerror = res;
   });
@@ -129,9 +135,9 @@ async function pull() {
     if (error) throw error;
     for (const r of data) {
       const name = storeOf(r.key);
-      const loc = await req(st(name).get(r.key));
+      const loc = await req((await st(name)).get(r.key));
       if (!loc || !loc.dirty || r.client_ts >= loc.updated) {
-        await req(st(name, 'readwrite').put({ key: r.key, data: r.data, updated: Number(r.client_ts), dirty: 0, deleted: r.deleted }));
+        await req((await st(name, 'readwrite')).put({ key: r.key, data: r.data, updated: Number(r.client_ts), dirty: 0, deleted: r.deleted }));
         if (name === 'kv') { if (r.deleted) mem.delete(r.key); else mem.set(r.key, r.data); }
         changed.push(r.key);
       }
