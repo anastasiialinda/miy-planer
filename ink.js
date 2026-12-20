@@ -19,15 +19,8 @@ export function drawBackground(ctx, s, page, dark) {
       if (boxes) { ctx.strokeStyle = box; ctx.strokeRect(48, y - 36, 24, 24); ctx.strokeStyle = line; }
     }
   };
-  if (page === 0) {
-    ctx.fillText('Справи', 44, 58);
-    rule(130, 130 + LINE * 13, true);
-    ctx.fillText('Нотатка дня', 44, 960);
-    rule(1020, PH - 40, false);
-  } else {
-    ctx.fillText('Сторінка ' + (page + 1), 44, 58);
-    rule(130, PH - 40, false);
-  }
+  ctx.fillText(page ? 'Сторінка ' + (page + 1) : 'Від руки', 44, 58);
+  rule(130, PH - 40, false);
   ctx.restore();
 }
 
@@ -54,12 +47,12 @@ export function drawStroke(ctx, st, s) {
 }
 
 // Мініатюра сторінки (для огляду тижня)
-export function drawThumb(canvas, data, dark) {
+export function drawThumb(canvas, data, dark, page = 0) {
   const dpr = devicePixelRatio || 1, w = canvas.clientWidth || 120, s = w / PW;
   canvas.width = w * dpr; canvas.height = w * PH / PW * dpr;
   const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawBackground(ctx, s, 0, dark);
-  for (const st of (data?.pages?.[0] || [])) drawStroke(ctx, st, s);
+  drawBackground(ctx, s, page, dark);
+  for (const st of (data?.pages?.[page] || [])) drawStroke(ctx, st, s);
 }
 
 export function mountInk(host, { data, onSave, dark }) {
@@ -95,7 +88,7 @@ export function mountInk(host, { data, onSave, dark }) {
   function layout() {
     const top = paper.getBoundingClientRect().top;
     const nav = document.querySelector('.tabbar')?.offsetHeight || 0;
-    const availH = Math.max(innerHeight - top - nav - 14, 420);
+    const availH = Math.max(innerHeight - top - nav - 14, innerHeight * 0.62, 420);
     const availW = host.clientWidth;
     scale = Math.min(availW / PW, availH / PH);
     const w = Math.floor(PW * scale), h = Math.floor(PH * scale), dpr = devicePixelRatio || 1;
