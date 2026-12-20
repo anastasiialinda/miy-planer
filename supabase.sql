@@ -20,3 +20,7 @@ language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
 drop trigger if exists entries_touch on public.entries;
 create trigger entries_touch before insert or update on public.entries
   for each row execute function public.entries_touch();
+
+-- доступ для тих, хто увійшов у програму (у нових проєктах Supabase потрібен окремо)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.entries to authenticated;

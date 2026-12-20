@@ -1,12 +1,11 @@
 :root{
-  color-scheme:light dark;
-  --bg:light-dark(#f7f2e4,#171614);--card:light-dark(#fffdf7,#22201d);--ink:light-dark(#2f2e2c,#efe9dc);
-  --mute:light-dark(#8a857c,#a29c90);--line:light-dark(#e6dfca,#3a3732);--soft:light-dark(#efe8d4,#2c2a26);
-  --on:light-dark(#f7f2e4,#171614);
-  --bl:light-dark(#3b7db6,#86bbe6);--ol:light-dark(#66763a,#b0c077);--bu:light-dark(#7d2337,#e38d9f);
+  color-scheme:light;
+  --bg:#f7f2e4;--card:#fffdf7;--ink:#2f2e2c;--mute:#7d776d;--line:#e2d9c1;--soft:#ece3cb;--on:#f7f2e4;--paper:#fffefa;
+  --bl:#3b7db6;--ol:#66763a;--bu:#7d2337;
   --c:var(--ink);
   --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
 }
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#171614;--card:#22201d;--ink:#efe9dc;--mute:#a29c90;--line:#3a3732;--soft:#2e2b27;--on:#171614;--paper:#1d1b19;--bl:#86bbe6;--ol:#b0c077;--bu:#e38d9f}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip;padding:var(--sat) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -107,7 +106,7 @@ h3::before{content:"";width:8px;height:8px;background:var(--c)}
 .ink-t.warn{background:var(--bu);color:#fff}
 .ink-sp{flex:1}
 .ink-pg{font-size:13px;color:var(--mute);min-width:34px;text-align:center}
-.ink-paper{position:relative;margin:0 auto;border-radius:8px;overflow:hidden;background:light-dark(#fffefa,#1d1b19)}
+.ink-paper{position:relative;margin:0 auto;border-radius:8px;overflow:hidden;background:var(--paper)}
 .ink-paper canvas{position:absolute;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* тиждень */
@@ -117,7 +116,7 @@ h3::before{content:"";width:8px;height:8px;background:var(--c)}
 .wd .wh{display:flex;justify-content:space-between;align-items:center}
 .wd .wh b{font:400 14px Montserrat;text-transform:uppercase;letter-spacing:.04em}
 .wd .wh span{font:italic 14px Lora;color:var(--mute)}
-.wd canvas{width:100%;border-radius:6px;background:light-dark(#fffefa,#1d1b19)}
+.wd canvas{width:100%;border-radius:6px;background:var(--paper)}
 .wd .ic{display:flex;gap:5px;align-items:center;font-size:11px;color:var(--mute);min-height:12px}
 
 /* місяць */
@@ -185,7 +184,7 @@ h3::before{content:"";width:8px;height:8px;background:var(--c)}
 .tasks .ck{width:30px;height:30px;min-height:30px}
 .tag{min-height:30px;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--ol);font-weight:600;flex:none}
 .tag.w{color:var(--bl)}
-.inkthumb{width:100%;max-width:420px;border-radius:8px;background:light-dark(#fffefa,#1d1b19);display:block}
+.inkthumb{width:100%;max-width:420px;border-radius:8px;background:var(--paper);display:block}
 .wtl{list-style:none;margin:0;padding:0;font-size:12px;line-height:1.35}
 .wtl li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0;border-bottom:1px solid var(--line)}
 .wtl li.done{text-decoration:line-through;color:var(--mute)}
@@ -193,12 +192,12 @@ h3::before{content:"";width:8px;height:8px;background:var(--c)}
 
 .inkpages{display:grid;gap:10px}
 .inkpage{padding:0;background:none;border-radius:8px;display:block;width:100%;max-width:640px}
-.inkpage canvas{width:100%;display:block;border-radius:8px;background:light-dark(#fffefa,#1d1b19);box-shadow:inset 0 0 0 1px var(--line)}
+.inkpage canvas{width:100%;display:block;border-radius:8px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
 .typed{padding:12px 16px}
 .typed .tasks li{min-height:40px}
 #sheet .viewer{height:92vh;max-width:900px;overflow:auto;border-radius:22px 22px 0 0}
 .vpages{display:grid;gap:12px}
-.vpages canvas{width:100%;display:block;border-radius:8px;background:light-dark(#fffefa,#1d1b19)}
+.vpages canvas{width:100%;display:block;border-radius:8px;background:var(--paper)}
 
 /* сторінка блокнота */
 .paper .lines{list-style:none;margin:0;padding:0}
@@ -254,3 +253,63 @@ h3::before{content:"";width:8px;height:8px;background:var(--c)}
 .ecat.on{background:var(--c);color:#fff}
 .danger{color:var(--bu)}
 #sheet .pane{max-height:92vh;overflow:auto}
+
+/* видимість полів у світлій темі */
+input,select,textarea{border:1px solid var(--line)}
+.gl{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bl) 55%,transparent)}
+.gl.on{box-shadow:none}
+.mood{opacity:.5}
+.chip,.seg button{box-shadow:inset 0 0 0 1px var(--line)}
+.chip.on,.seg .on{box-shadow:none}
+.soft-in{width:100%}
+.quote{font:italic 16px/1.4 Lora,serif;color:var(--mute);text-align:center;margin:-4px 8px 12px}
+
+/* барабан часу */
+.tbtn{width:100%;margin-top:4px;font-size:18px;font-weight:600;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+.pane{position:relative}
+.wheel-pop{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;padding:16px 18px calc(16px + var(--sab));box-shadow:0 -10px 30px -10px rgb(0 0 0/.25);animation:up .25s ease-out;z-index:5}
+.wtitle{font:italic 15px Lora,serif;color:var(--mute);text-align:center;margin-bottom:6px}
+.wheel{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;height:220px;margin-bottom:12px;-webkit-mask:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wband{position:absolute;left:12%;right:12%;top:88px;height:44px;border-radius:12px;background:var(--soft)}
+.wcol{position:relative;width:84px;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;padding:88px 0}
+.wcol::-webkit-scrollbar{display:none}
+.wcol div{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;font:300 26px Montserrat;color:var(--mute);transition:color .15s,transform .15s}
+.wcol div.on{color:var(--ink);font-weight:500;transform:scale(1.08)}
+.wsep{position:relative;font:300 26px Montserrat}
+
+/* лічильник у циклі */
+.stepper{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.stepper span{flex:1;font-weight:500}
+.stepper span small{display:block;font:italic 13px Lora,serif;color:var(--mute)}
+.stepper button{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:20px;box-shadow:inset 0 0 0 1px var(--line)}
+.stepper b{min-width:64px;text-align:center;font:400 22px Montserrat}
+.stepper b small{font-size:13px;color:var(--mute)}
+.stepper .auto{width:auto;border-radius:999px;padding:0 12px;font-size:13px}
+
+/* велике нагадування */
+#alarm{position:fixed;inset:0;z-index:50;background:rgb(20 18 15/.55);display:grid;place-items:center;padding:24px;animation:fade .25s ease-out}
+#alarm[hidden]{display:none}
+.al-card{background:var(--card);border-radius:26px;padding:28px 24px 22px;width:min(420px,100%);text-align:center;box-shadow:0 30px 60px -20px rgb(0 0 0/.5);animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
+.al-ring{width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:color-mix(in srgb,var(--ec) 20%,var(--card));display:grid;place-items:center;animation:ring 1s ease-in-out 2}
+.al-ring svg{width:32px;height:32px;fill:none;stroke:var(--ec);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.al-card h2{font:400 24px/1.2 Montserrat;margin:6px 0 4px}
+.al-time{margin:0 0 18px;font-size:16px}
+.al-card .row{justify-content:center}
+.al-card .row button{flex:1}
+
+/* м'які анімації */
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+main.enter>*{animation:up .32s ease-out both}
+main.enter>*:nth-child(2){animation-delay:.04s}main.enter>*:nth-child(3){animation-delay:.08s}main.enter>*:nth-child(4){animation-delay:.12s}main.enter>*:nth-child(5){animation-delay:.16s}
+button,.chip,.cell,.wd,.menu a,.tabbar a{transition:transform .12s ease,background-color .2s ease,color .2s ease,box-shadow .2s ease,opacity .2s ease}
+button:active,.cell:active,.wd:active,.menu a:active{transform:scale(.96)}
+.tabbar a:active{transform:scale(.9)}
+#sheet:not([hidden]){animation:fade .2s ease-out}
+#sheet:not([hidden]) .pane{animation:up .28s cubic-bezier(.2,.9,.3,1)}
+.ev{transition:box-shadow .15s}
+.ev:active{box-shadow:0 8px 20px -8px rgb(0 0 0/.35)}
+#toast{transition:opacity .25s,transform .25s}#toast:not(.on){transform:translateX(-50%) translateY(8px)}
+.stat b{font-size:clamp(20px,6vw,28px)}

@@ -12,6 +12,7 @@ const MOODS = [{ n:'Чудово', c:'#d9a640' }, { n:'Добре', c:'#8c9c4c' 
 const SPORTS = ['Бокс','Зал','Біг','Інше'];
 const CRY = ['#cfe5f4','#2f5d9e'];
 const DEFCATS = ['Продукти','Доставка і кафе','Кава і перекуси','Одяг','Краса і догляд','Транспорт','Розваги','Дім','Подарунки','Інше'].map(name => ({ name, limit: 0 }));
+const QUOTES = ["Ти вже робиш більше, ніж тобі здається.", "Маленький крок сьогодні — велика зміна завтра.", "Ти молодець, навіть якщо сьогодні просто трималася.", "Не ідеально, але по-своєму — і цього досить.", "Твоя швидкість — правильна швидкість.", "Відпочинок — теж частина плану.", "Ти справляєшся. Справді.", "Сьогодні — гарний день, щоб бути до себе добрішою.", "Все, що ти посієш зараз, обов’язково проросте.", "Один пункт зі списку — вже перемога.", "Ти сильніша, ніж учорашні сумніви.", "Дихай. Все складеться.", "Твої старання помітні — навіть коли здається, що ні.", "Не порівнюй свій початок із чужою серединою.", "Сьогодні можна просто бути.", "Ти маєш право на паузу і на новий старт.", "Кожен день — нова сторінка, і ручка в тебе.", "Дисципліна — це турбота про себе з майбутнього.", "Ти вже далеко від того місця, де починала.", "Зроби сьогодні те, за що завтрашня ти скаже «дякую».", "Ти — найкращий проєкт, над яким варто працювати.", "Достатньо зробити трохи, але щодня.", "Помилки — це просто досвід із поганим піаром.", "У тебе все вийде. Може, не одразу — але вийде.", "Будь собі подругою, а не критиком.", "Найважче — почати. Решта піде легше.", "Сили приходять тоді, коли ти рухаєшся.", "Ти заслуговуєш на все хороше, що плануєш.", "Тиха наполегливість перемагає гучні обіцянки.", "Сьогодні ти ближче до мрії, ніж учора."];
 const QUEST = ['Що було найкращим цього місяця?','Чим я пишаюся?','Що було важко і чого це мене навчило?','Що відпускаю, а що беру в наступний місяць?'];
 
 /* ---------- утиліти ---------- */
@@ -56,14 +57,16 @@ let schedBusy = false;
 function soft() { if (isField(document.activeElement) || ink?.busy() || schedBusy || !$('#sheet').hidden) needR = true; else render(); }
 view.addEventListener('focusout', () => setTimeout(() => { if (needR && !isField(document.activeElement)) render(); }, 0));
 
+let lastView = '';
 function render() {
   needR = false;
+  const vk = tab + (tab === 'day' ? key(cur) : tab === 'week' ? key(addD(cur, -wdi(cur))) : mkey(mcur.y, mcur.m));
+  if (vk !== lastView) { lastView = vk; view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); clearTimeout(render.t); render.t = setTimeout(() => view.classList.remove('enter'), 700); }
   view.classList.toggle('dayv', tab === 'day');
   document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab || (a.dataset.tab === 'more' && MORE.includes(tab))));
   if (tab === 'day') { renderDay(); return; }
   if (ink) { ink.destroy(); ink = null; inkDate = null; }
   view.innerHTML = (V[tab] || V.day)();
-  if (tab === 'week') paintThumbs();
 }
 const MORE = ['more','goals','books','notes','year','sync'];
 function setTab(t) { tab = t; if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t); render(); scrollTo(0, 0); }
@@ -74,14 +77,7 @@ function renderDay() {
   if (!view.querySelector('#dtop') || view.dataset.day !== k) {
     if (ink) { ink.destroy(); ink = null; }
     inkDate = null; view.dataset.day = k;
-    view.innerHTML = `<div id="dtop"></div><div id="dtext"></div>
-    <details class="card c-ol inkbox" id="inkbox"><summary><h3>Сторінка від руки</h3><span class="mute small" id="inkhint">натисни, щоб розгорнути</span><span class="chev" aria-hidden="true"></span></summary><div class="inkwrap" id="ink"></div></details>`;
-    db.getInk('ink:' + k).then(d => {
-      const box = $('#inkbox'); if (!box || view.dataset.day !== k) return;
-      const has = d?.pages?.some(p => p.length);
-      if (has) $('#inkhint').textContent = 'є записи · натисни, щоб розгорнути';
-      if (localStorage.getItem('ink-open') === '1') { if (box.open) mountDayInk(); else box.open = true; }
-    });
+    view.innerHTML = `<div id="dtop"></div><div id="dtext"></div>`;
   }
   $('#dtop').innerHTML = dayTop(k);
   const tlb = view.querySelector('.tl-box'), sc = tlb ? tlb.scrollTop : null;
@@ -96,7 +92,6 @@ function renderDay() {
       onMove: (id, st, en) => upd('ev:' + id, o => { o.start = st; o.end = en; }),
     });
   }
-  if (ink) ink.relayout();
   if (refocus) { view.querySelector(refocus)?.focus(); refocus = null; }
 }
 function mountDayInk() {
@@ -116,8 +111,8 @@ function dayText(k) {
   ${timelineHTML(evs, k, k === key(today()))}
   <div class="legend">${Object.values(CATS).map(c => `<span><i style="background:${c.c}"></i>${c.n}</span>`).join('')}</div></section>
   <section class="card c-bl paper"><h3>Справи${t.length ? ` · ${dn} з ${t.length}` : ''}</h3>
-  <ul class="lines">${t.map((x, i) => `<li class="${x.done ? 'done' : ''}"><button class="ck ${x.done ? 'on' : ''}" data-a="tck" data-v="${esc(x.id)}" aria-label="Виконано"></button><input class="ln" data-k="day:${k}" data-p="tasks.${i}.t" value="${esc(x.t)}" aria-label="Справа ${i+1}"><button class="tag ${x.tag === 'w' ? 'w' : ''}" data-a="ttag" data-v="${esc(x.id)}">${x.tag === 'w' ? 'робота' : 'особисте'}</button><button class="x" data-a="tdel" data-v="${esc(x.id)}" aria-label="Видалити">×</button></li>`).join('')}
-  <li class="new"><span class="ck ghost"></span><input class="ln" id="tnew" data-enter="tadd" placeholder="${canHand() ? 'Напиши справу олівцем або з клавіатури' : 'Нова справа…'}" aria-label="Нова справа"></li></ul>
+  <ul class="lines">${t.map((x, i) => `<li class="${x.done ? 'done' : ''}"><button class="ck ${x.done ? 'on' : ''}" data-a="tck" data-v="${esc(x.id)}" aria-label="Виконано"></button><input class="ln" data-k="day:${k}" data-p="tasks.${i}.t" value="${esc(x.t)}" aria-label="Справа ${i+1}"><button class="x" data-a="tdel" data-v="${esc(x.id)}" aria-label="Видалити">×</button></li>`).join('')}
+  <li class="new"><span class="ck ghost"></span><input class="ln" id="tnew" data-enter="tadd" placeholder="Нова справа…" aria-label="Нова справа"></li></ul>
   ${t.some(x => !x.done) ? '<button data-a="carry" style="margin-top:12px">Перенести невиконане на завтра</button>' : ''}
   <h3>Нотатка дня</h3><textarea class="lined" data-k="day:${k}" data-p="note" placeholder="Як пройшов день, думки…">${esc(d.note)}</textarea>
   </section>`;
@@ -125,9 +120,10 @@ function dayText(k) {
 function dayTop(k) {
   const d = day(k), isT = k === key(today()), w = d.water || 0;
   const open = localStorage.getItem('trk-open') === '1' || innerWidth >= 1100;
-  const ex = db.list('exp:').filter(([, e]) => e.date === k), exT = ex.reduce((a, [, e]) => a + e.amt, 0);
-  const sum = [d.period ? '<i class="mini" style="background:#9b3349"></i>' : '', d.mood != null ? `<i class="mini" style="background:${MOODS[d.mood].c}"></i>` : '', d.cry === 1 ? '<i class="mini" style="background:#2f5d9e"></i>' : '', w ? w + ' скл.' : '', d.sport || '', d.read ? 'читала' : ''].filter(Boolean).join(' · ');
+  const ex = db.list('exp:').filter(([, e]) => e.date === k), exT = ex.reduce((a, [, e]) => a + e.amt, 0), inT = db.list('inc:').filter(([, e]) => e.date === k).reduce((a, [, e]) => a + e.amt, 0);
+  const sum = [d.period ? '<i class="mini" style="background:#9b3349"></i>' : '', d.mood != null ? `<i class="mini" style="background:${MOODS[d.mood].c}"></i>` : '', d.cry === 1 ? '<i class="mini" style="background:#2f5d9e"></i>' : '', w ? w + ' скл.' : '', d.sport || d.sportText || '', d.read ? 'читала' : ''].filter(Boolean).join(' · ');
   return `<div class="dnav"><button data-a="dprev" aria-label="Попередній день">‹</button><div><b>${isT ? 'Сьогодні' : WD[wdi(cur)]}</b><span>${isT ? WD[wdi(cur)].toLowerCase() + ', ' : ''}${cur.getDate()} ${MONG[cur.getMonth()]}</span></div><button data-a="dnext" aria-label="Наступний день">›</button>${isT ? '' : '<button class="today" data-a="dtoday">Сьогодні</button>'}</div>
+  <p class="quote">${QUOTES[((Math.floor((parse(k) - new Date(2026, 0, 1)) / 864e5) % QUOTES.length) + QUOTES.length) % QUOTES.length]}</p>
   ${cycleBanner(k)}
   <details class="card trk c-bl" ${open ? 'open' : ''} id="trk"><summary><h3>Трекери дня</h3><span class="sum">${sum || 'натисни, щоб відмітити'}</span></summary>
   <div class="tg">
@@ -136,14 +132,15 @@ function dayTop(k) {
       <div class="tl" style="margin-top:12px">Вода · ${w}</div><div class="water">${[...Array(10)].map((_, i) => `<button class="gl ${i < w ? 'on' : ''}" data-a="water" data-v="${i+1}" aria-label="${i+1} склянок"></button>`).join('')}</div></div>
     <div><div class="tl">Їжа</div><div class="chips c-ol"><button class="chip ${d.food === 'home' ? 'on' : ''}" data-a="food" data-v="home">Домашня</button><button class="chip ${d.food === 'del' ? 'on' : ''}" data-a="food" data-v="del">Доставка / кафе</button></div>
       <div class="tl" style="margin-top:12px">Спорт</div><div class="chips c-ol">${SPORTS.map(s => `<button class="chip ${d.sport === s ? 'on' : ''}" data-a="sport" data-v="${s}">${s}</button>`).join('')}</div>
-      ${d.sport ? `<label>Хвилин<input type="number" inputmode="numeric" data-k="day:${k}" data-p="smin" value="${d.smin ?? ''}"></label>` : ''}</div>
+      <input class="soft-in" style="margin-top:8px" data-k="day:${k}" data-p="sportText" data-re value="${esc(d.sportText)}" placeholder="Своє: йога, танці, плавання…" aria-label="Своє тренування">
+      ${d.sport || d.sportText ? `<label>Хвилин<input type="number" inputmode="numeric" data-k="day:${k}" data-p="smin" value="${d.smin ?? ''}"></label>` : ''}</div>
     <div><div class="tl">Цикл</div><div class="chips c-bu"><button class="chip ${d.period ? 'on' : ''}" data-a="period" data-v="${k}">${d.period ? 'Менструація ✓' : 'Менструація'}</button></div>
       ${d.period ? `<div class="chips c-bu" style="margin-top:6px">${FLOW.map(([f, l]) => `<button class="chip ${d.flow === f ? 'on' : ''}" data-a="flow" data-v="${f}" data-d="${k}">${l}</button>`).join('')}</div>` : ''}
       <div class="tl" style="margin-top:12px">Самопочуття</div><div class="chips c-bu">${SYMS.map(x => `<button class="chip ${(d.sym || []).includes(x) ? 'on' : ''}" data-a="sym" data-v="${x}" data-d="${k}">${x}</button>`).join('')}</div></div>
     <div><div class="tl">Читання</div><div class="chips c-bu"><button class="chip ${d.read ? 'on' : ''}" data-a="read">${d.read ? 'Читала ✓' : 'Читала сьогодні'}</button></div>
       <div class="row" style="margin-top:6px"><label>Сторінок<input type="number" inputmode="numeric" data-k="day:${k}" data-p="pages" value="${d.pages ?? ''}"></label><label>Хвилин<input type="number" inputmode="numeric" data-k="day:${k}" data-p="mins" value="${d.mins ?? ''}"></label></div></div>
   </div>
-  <div class="row" style="margin-top:14px"><span class="mute small">${ex.length ? 'Витрати: ' + money(exT) : 'Витрат ще немає'}</span><button class="addexp" data-a="expsheet">+ Витрата</button></div>
+  <div class="row" style="margin-top:14px"><span class="mute small">${exT || inT ? [exT ? 'Витрати: ' + money(exT) : '', inT ? 'Дохід: ' + money(inT) : ''].filter(Boolean).join(' · ') : 'Записів про гроші ще немає'}</span><button class="addexp" data-a="expsheet">+ Гроші</button></div>
   </details>
 `;
 }
@@ -211,8 +208,7 @@ V.cycle = () => {
   <div class="grid">
   <section class="card c-bu">${big}${ph ? `<div class="phase" style="--pc:${ph.c}"><b>${ph.n}</b> · день циклу ${ph.dn}<p>${ph.t}</p></div>` : ''}</section>
   <section class="card c-bu"><h3>Мій цикл</h3><div class="stats">${stat(ci.len + ' дн.', 'середній цикл')}${stat(ci.plen + ' дн.', 'менструація')}${stat(ci.last ? fd(ci.last) : '—', 'остання почалась')}${stat(ci.eps.length, 'записано')}</div>
-  <div class="row" style="margin-top:6px"><label>Мій цикл, днів<input type="number" inputmode="numeric" data-k="settings" data-p="cycle.len" data-re value="${settings().cycle?.len ?? ''}" placeholder="авто: ${ci.len}"></label><label>Менструація, днів<input type="number" inputmode="numeric" data-k="settings" data-p="cycle.plen" data-re value="${settings().cycle?.plen ?? ''}" placeholder="авто: ${ci.plen}"></label></div>
-  <p class="mute small">Якщо залишити порожнім, програма порахує сама з твоїх відміток.</p>
+  ${[['len', 'Мій цикл', 15, 60], ['plen', 'Менструація', 2, 10]].map(([f, l]) => { const own = settings().cycle?.[f]; return `<div class="stepper"><span>${l}<small>${own ? 'вказала сама' : 'рахується автоматично'}</small></span><button data-a="cstep" data-f="${f}" data-v="-1" aria-label="Менше">−</button><b>${own || ci[f]}<small> дн.</small></b><button data-a="cstep" data-f="${f}" data-v="1" aria-label="Більше">+</button>${own ? `<button class="auto" data-a="creset" data-f="${f}">авто</button>` : ''}</div>`; }).join('')}
   ${ci.next ? '<button data-a="cycics" style="width:100%">Додати нагадування в Календар (за 5 днів)</button>' : ''}</section>
   </div>
   <section class="card c-bu"><h3>Календар</h3><div class="cal">${WS.map(w => `<span class="wh">${w}</span>`).join('')}${cells}</div>
@@ -228,13 +224,13 @@ V.cycle = () => {
 /* ---------- Тиждень ---------- */
 V.week = () => {
   const st = addD(cur, -wdi(cur)), days = [...Array(7)].map((_, i) => addD(st, i)), en = days[6], wk = 'week:' + key(st), w = get(wk) || {};
-  const sp = days.filter(d => day(key(d)).sport).length, tk = key(today());
+  const sp = days.filter(d => { const o = day(key(d)); return o.sport || o.sportText; }).length, tk = key(today());
   return `<div class="dnav"><button data-a="wprev" aria-label="Попередній тиждень">‹</button><div><b>Тиждень</b><span>${st.getDate()} ${MONG[st.getMonth()]} – ${en.getDate()} ${MONG[en.getMonth()]}</span></div><button data-a="wnext" aria-label="Наступний тиждень">›</button></div>
   <div class="grid">
   <section class="card"><h3>Фокус тижня</h3><textarea data-k="${wk}" data-p="focus" placeholder="Що головне цього тижня?">${esc(w.focus)}</textarea></section>
   <section class="card c-ol"><h3>Тренування</h3><p class="big">${sp} <small>з 3</small></p>${bar(sp/3)}<p class="mute small" style="margin:0">${sp >= 3 ? 'Ціль тижня виконана!' : sp === 2 ? 'Мінімум є. Ще одне — і буде 3.' : 'Ціль: 2–3 тренування на тиждень.'}</p></section>
   </div>
-  <div class="week">${days.map(d => { const k = key(d), o = day(k); return `<button class="wd ${k === tk ? 'now' : ''}" data-a="go" data-v="${k}"><div class="wh"><b>${WS[wdi(d)]}</b><span>${d.getDate()} ${MONG[d.getMonth()]}</span></div>${eventsOn(db.list('ev:'), k).slice(0, 4).map(e => `<div class="wev" style="--ec:${(CATS[e.cat] || CATS.personal).c}">${e.start} ${esc(e.title)}</div>`).join('')}<canvas data-thumb="${k}" hidden aria-hidden="true"></canvas>${(o.tasks || []).length ? `<ul class="wtl">${o.tasks.slice(0, 5).map(x => `<li class="${x.done ? 'done' : ''}">${esc(x.t)}</li>`).join('')}${o.tasks.length > 5 ? `<li class="mute">ще ${o.tasks.length - 5}</li>` : ''}</ul>` : ''}<div class="ic">${o.mood != null ? `<i class="mini" style="background:${MOODS[o.mood].c}"></i>` : ''}${o.period ? '<i class="mini" style="background:#9b3349"></i>' : ''}${o.cry === 1 ? '<i class="mini" style="background:#2f5d9e"></i>' : ''}${o.sport ? o.sport : ''}${o.water ? ' · ' + o.water + ' скл.' : ''}</div></button>`; }).join('')}</div>`;
+  <div class="week">${days.map(d => { const k = key(d), o = day(k); return `<button class="wd ${k === tk ? 'now' : ''}" data-a="go" data-v="${k}"><div class="wh"><b>${WS[wdi(d)]}</b><span>${d.getDate()} ${MONG[d.getMonth()]}</span></div>${eventsOn(db.list('ev:'), k).slice(0, 4).map(e => `<div class="wev" style="--ec:${(CATS[e.cat] || CATS.personal).c}">${e.start} ${esc(e.title)}</div>`).join('')}${(o.tasks || []).length ? `<ul class="wtl">${o.tasks.slice(0, 5).map(x => `<li class="${x.done ? 'done' : ''}">${esc(x.t)}</li>`).join('')}${o.tasks.length > 5 ? `<li class="mute">ще ${o.tasks.length - 5}</li>` : ''}</ul>` : ''}<div class="ic">${o.mood != null ? `<i class="mini" style="background:${MOODS[o.mood].c}"></i>` : ''}${o.period ? '<i class="mini" style="background:#9b3349"></i>' : ''}${o.cry === 1 ? '<i class="mini" style="background:#2f5d9e"></i>' : ''}${o.sport || o.sportText || ''}${o.water ? ' · ' + o.water + ' скл.' : ''}</div></button>`; }).join('')}</div>`;
 };
 function paintThumbs() {
   view.querySelectorAll('canvas[data-thumb]').forEach(c => db.getInk('ink:' + c.dataset.thumb).then(d => { if (!c.isConnected || !d?.pages?.some(p => p.length)) return; c.hidden = false; drawThumb(c, d, isDark()); }));
@@ -244,7 +240,7 @@ function paintThumbs() {
 const mnav = sub => `<div class="dnav"><button data-a="mprev" aria-label="Попередній місяць">‹</button><div><b>${MON[mcur.m]} ${mcur.y}</b><span>${sub}</span></div><button data-a="mnext" aria-label="Наступний місяць">›</button></div>`;
 function monthStats(y, m) {
   const mk = mkey(y, m), r = { per: 0, cry: 0, sport: 0, del: 0, pages: 0, mc: MOODS.map(() => 0) };
-  for (const [k, o] of db.list('day:' + mk)) { if (o.period) r.per++; if (o.cry === 1) r.cry++; if (o.sport) r.sport++; if (o.food === 'del') r.del++; r.pages += +o.pages || 0; if (o.mood != null) r.mc[o.mood]++; }
+  for (const [k, o] of db.list('day:' + mk)) { if (o.period) r.per++; if (o.cry === 1) r.cry++; if (o.sport || o.sportText) r.sport++; if (o.food === 'del') r.del++; r.pages += +o.pages || 0; if (o.mood != null) r.mc[o.mood]++; }
   const top = r.mc.indexOf(Math.max(...r.mc)); r.top = Math.max(...r.mc) ? MOODS[top].n : '—';
   r.books = db.list('book:').filter(([, b]) => b.status === 'done' && (b.end || '').startsWith(mk)).length;
   return r;
@@ -252,7 +248,7 @@ function monthStats(y, m) {
 V.month = () => {
   const { y, m } = mcur, n = dim(y, m), first = wdi(new Date(y, m, 1)), mk = 'month:' + mkey(y, m), mo = get(mk) || {}, tk = key(today());
   let cells = ''; for (let i = 0; i < first; i++) cells += '<span></span>';
-  for (let d = 1; d <= n; d++) { const k = key(new Date(y, m, d)), o = day(k); cells += `<button class="cell ${k === tk ? 'now' : ''}" data-a="go" data-v="${k}" ${o.mood != null ? `style="--m:${MOODS[o.mood].c}"` : ''} aria-label="${d} ${MONG[m]}"><b>${d}</b><span class="mk">${o.period ? '<i class="pd"></i>' : ''}${eventsOn(db.list('ev:'), k).length ? '<i class="ed"></i>' : ''}${o.cry === 1 ? '<i class="cd"></i>' : ''}${o.sport ? '<i class="sd"></i>' : ''}</span></button>`; }
+  for (let d = 1; d <= n; d++) { const k = key(new Date(y, m, d)), o = day(k); cells += `<button class="cell ${k === tk ? 'now' : ''}" data-a="go" data-v="${k}" ${o.mood != null ? `style="--m:${MOODS[o.mood].c}"` : ''} aria-label="${d} ${MONG[m]}"><b>${d}</b><span class="mk">${o.period ? '<i class="pd"></i>' : ''}${eventsOn(db.list('ev:'), k).length ? '<i class="ed"></i>' : ''}${o.cry === 1 ? '<i class="cd"></i>' : ''}${o.sport || o.sportText ? '<i class="sd"></i>' : ''}</span></button>`; }
   const hs = mo.habits || [], s = monthStats(y, m);
   return `${mnav('план і підсумки')}
   <section class="card"><h3>Цілі та важливе</h3><textarea data-k="${mk}" data-p="focus" placeholder="Що хочу встигнути цього місяця, важливі дати…">${esc(mo.focus)}</textarea></section>
@@ -273,12 +269,15 @@ V.money = () => {
   const list = db.list('exp:').filter(([, e]) => (e.date || '').startsWith(mk)).sort((a, b) => b[1].date.localeCompare(a[1].date));
   const by = {}; list.forEach(([, e]) => by[e.cat] = (by[e.cat] || 0) + e.amt);
   const total = list.reduce((a, [, e]) => a + e.amt, 0), lim = cs.reduce((a, c) => a + (+c.limit || 0), 0);
+  const incs = db.list('inc:').filter(([, e]) => (e.date || '').startsWith(mk)).sort((a, b) => b[1].date.localeCompare(a[1].date)), incT = incs.reduce((a, [, e]) => a + e.amt, 0);
   const saves = db.list('save:').sort((a, b) => (b[1].date || '').localeCompare(a[1].date || ''));
   const saved = saves.reduce((a, [, x]) => a + (+x.amt || 0), 0), tgt = +s.saveTarget || 0;
   return `${mnav('фінанси')}
+  <section class="card c-ol"><h3>Баланс місяця</h3><div class="stats">${stat(money(incT), 'дохід')}${stat(money(total), 'витрати')}${stat((incT - total < 0 ? '−' : '') + money(Math.abs(incT - total)), 'залишок')}</div>
+  <div class="row" style="margin-top:12px"><button class="pri" data-a="expsheet" data-v="exp">+ Витрата</button><button data-a="expsheet" data-v="inc">+ Дохід</button></div></section>
   <div class="grid">
   <section class="card c-bu"><h3>Витрачено</h3><p class="big">${money(total)}</p>${lim ? bar(total/lim, total > lim) + `<p class="mute small" style="margin:0">Бюджет ${money(lim)} · ${total > lim ? 'перевищено на ' + money(total - lim) : 'залишилось ' + money(lim - total)}</p>` : '<p class="mute small">Впиши ліміти в категоріях нижче.</p>'}
-  <button class="pri" data-a="expsheet" style="margin-top:10px;width:100%">+ Додати витрату</button></section>
+</section>
   <section class="card c-ol"><h3>Накопичення</h3><p class="big">${money(saved)}${tgt ? ` <small>з ${money(tgt)}</small>` : ''}</p>${tgt ? bar(saved/tgt) + `<p class="mute small" style="margin:0">${saved >= tgt ? 'Ціль досягнута!' : Math.floor(saved/tgt*100) + '% · лишилося ' + money(tgt - saved)}</p>` : ''}
   <div class="row" style="margin-top:6px"><label>На що збираю<input data-k="settings" data-p="saveName" value="${esc(s.saveName)}" placeholder="Наприклад, машина"></label><label>Сума, грн<input type="number" inputmode="decimal" data-k="settings" data-p="saveTarget" data-re value="${s.saveTarget ?? ''}"></label></div>
   <div class="row" style="margin-top:10px"><input id="samt" type="number" inputmode="decimal" placeholder="Відклала, грн" aria-label="Сума"><button class="pri" data-a="sadd">Додати</button></div>
@@ -286,6 +285,7 @@ V.money = () => {
   ${saves.length ? `<ul class="list">${saves.slice(0, 6).map(([id, x]) => `<li><span>${fd(x.date)}</span><span></span><b>${x.amt > 0 ? '+' : ''}${money(x.amt)}</b><button class="x" data-a="sdel" data-v="${esc(id)}" aria-label="Видалити">×</button></li>`).join('')}</ul>` : ''}</section>
   </div>
   <section class="card c-bu"><h3>Категорії та ліміти</h3>${cs.map((c, i) => { const sp = by[c.name] || 0, l = +c.limit || 0; return `<div style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b style="font-weight:500">${esc(c.name)}</b><span class="mute small">${money(sp)}${l ? ' з ' + money(l) : ''}</span></div>${l ? bar(sp/l, sp > l) : ''}<div class="row"><span class="mute small">Ліміт</span><input style="max-width:140px;min-height:38px;padding:6px 10px" type="number" inputmode="decimal" data-k="settings" data-p="cats.${i}.limit" data-re value="${l || ''}" placeholder="без ліміту"></div></div>`; }).join('')}</section>
+  <section class="card c-ol"><h3>Доходи місяця</h3>${incs.length ? `<ul class="list">${incs.map(([id, e]) => `<li><span>${fd(e.date)}</span><span>${esc(e.cat)}${e.note ? ' · ' + esc(e.note) : ''}</span><b>+${money(e.amt)}</b><button class="x" data-a="incdel" data-v="${esc(id.replace(/^inc:/, ''))}" aria-label="Видалити">×</button></li>`).join('')}</ul>` : '<p class="mute small" style="margin:0">Ще немає записів.</p>'}</section>
   <section class="card c-bu"><h3>Усі витрати місяця</h3>${list.length ? `<ul class="list">${list.map(([id, e]) => `<li><span>${fd(e.date)}</span><span>${esc(e.cat)}${e.note ? ' · ' + esc(e.note) : ''}</span><b>${money(e.amt)}</b><button class="x" data-a="edel" data-v="${esc(id)}" aria-label="Видалити">×</button></li>`).join('')}</ul>` : '<p class="mute small" style="margin:0">Ще немає записів.</p>'}</section>`;
 };
 async function inkViewer(k, start) {
@@ -305,14 +305,16 @@ function evSheet(id, start) {
   sh.innerHTML = `<div class="pane" role="dialog" aria-label="Подія"><h3>${id ? 'Подія' : 'Нова подія'}</h3>
   <input id="et" value="${esc(e.title)}" placeholder="Назва: урок, зустріч, лікар…" aria-label="Назва">
   <div class="chips" style="margin:10px 0">${Object.entries(CATS).map(([c, v]) => `<button class="chip ecat ${e.cat === c ? 'on' : ''}" data-cat="${c}" style="--c:${v.c}">${v.n}</button>`).join('')}</div>
-  <div class="row"><label>Дата<input id="ed" type="date" value="${e.date}"></label><label>Початок<input id="es" type="time" value="${e.start}"></label><label>Кінець<input id="ee" type="time" value="${e.end}"></label></div>
+  <div class="row"><label>Дата<input id="ed" type="date" value="${e.date}"></label><label>Початок<button class="tbtn" id="es" data-t="${e.start}">${e.start}</button></label><label>Кінець<button class="tbtn" id="ee" data-t="${e.end}">${e.end}</button></label></div>
   <div class="row" style="margin-top:8px"><label>Повтор<select id="er">${Object.entries(REPEAT).map(([v, l]) => `<option value="${v}" ${(e.repeat || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Нагадування<select id="em">${Object.entries(REMIND).map(([v, l]) => `<option value="${v}" ${String(e.remind ?? '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   <label>Нотатка<input id="en" value="${esc(e.note)}" placeholder="Посилання на урок, кабінет…"></label>
   <div class="row" style="margin-top:12px"><button class="pri" data-x="save">Зберегти</button><button data-x="cancel">Скасувати</button>${id ? '<button data-x="ics">У Календар</button><button data-x="del" class="danger">Видалити</button>' : ''}</div>
   ${id && e.repeat ? '<p class="mute small" style="margin:8px 0 0">Подія повторюється. «Видалити» запропонує прибрати тільки цей день або всю серію.</p>' : ''}</div>`;
   sh.hidden = false; if (!id) setTimeout(() => $('#et').focus(), 50);
-  const read = () => ({ ...e, title: $('#et').value.trim(), cat: sh.querySelector('.ecat.on')?.dataset.cat || 'personal', date: $('#ed').value || k, start: $('#es').value || '09:00', end: $('#ee').value || '10:00', repeat: $('#er').value, remind: $('#em').value, note: $('#en').value.trim() });
+  const read = () => ({ ...e, title: $('#et').value.trim(), cat: sh.querySelector('.ecat.on')?.dataset.cat || 'personal', date: $('#ed').value || k, start: $('#es').dataset.t || '09:00', end: $('#ee').dataset.t || '10:00', repeat: $('#er').value, remind: $('#em').value, note: $('#en').value.trim() });
   sh.onclick = ev => {
+    const tb = ev.target.closest('.tbtn'); if (tb) { wheelPick(tb, t => { if (tb.id === 'es') { const dur = toMin($('#ee').dataset.t) - toMin(tb.dataset.t); const ne = fromMin(toMin(t) + Math.max(dur, 15)); $('#ee').dataset.t = ne; $('#ee').textContent = ne; } tb.dataset.t = t; tb.textContent = t; }); return; }
+    if (ev.target.closest('.wheel-pop')) return;
     const c = ev.target.closest('.ecat'); if (c) { sh.querySelectorAll('.ecat').forEach(b => b.classList.toggle('on', b === c)); return; }
     const x = ev.target.dataset.x;
     if (ev.target === sh || x === 'cancel') { sh.hidden = true; if (needR) render(); return; }
@@ -342,29 +344,93 @@ function checkReminders() {
     if (nm >= at && nm < at + 2 && !sessionStorage.getItem(tag)) {
       sessionStorage.setItem(tag, 1);
       const txt = `${e.title} · ${e.start}`;
-      toast('Нагадування: ' + txt);
-      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Мій планер', { body: txt, icon: 'icons/icon-192.png' }); } catch (err) {}
+      showAlarm(e, dk);
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Мій планер', { body: txt, icon: 'icons/icon-192.png', requireInteraction: true }); } catch (err) {}
     }
   }
 }
+// велике вікно нагадування зі звуком
+let actx = null;
+addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }, { once: false, passive: true });
+function chime() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume();
+    [[880, 0], [1318.5, .18], [1760, .36]].forEach(([f, t]) => {
+      const o = actx.createOscillator(), g = actx.createGain(), s = actx.currentTime + t;
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.18, s + .02); g.gain.exponentialRampToValueAtTime(.001, s + .9);
+      o.start(s); o.stop(s + 1);
+    });
+  } catch (e) {}
+}
+function showAlarm(e, dk) {
+  let box = $('#alarm');
+  if (!box) { box = document.createElement('div'); box.id = 'alarm'; document.body.appendChild(box); }
+  const c = (CATS[e.cat] || CATS.personal);
+  box.innerHTML = `<div class="al-card" role="alertdialog" aria-label="Нагадування" style="--ec:${c.c}"><div class="al-ring"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></div>
+    <div class="k">Нагадування · ${c.n}</div><h2>${esc(e.title)}</h2><p class="al-time">${dk === key(today()) ? 'Сьогодні' : 'Завтра'} о ${e.start}${e.note ? '<br><span class="mute small">' + esc(e.note) + '</span>' : ''}</p>
+    <div class="row"><button data-al="snooze">Через 10 хв</button><button class="pri" data-al="close">Закрити</button></div></div>`;
+  box.hidden = false; chime();
+  box.onclick = ev => {
+    const a = ev.target.dataset.al; if (!a) return;
+    if (a === 'snooze') { const at = Date.now() + 10 * 60000; setTimeout(() => showAlarm(e, dk), at - Date.now()); }
+    box.hidden = true;
+  };
+}
+
 setInterval(checkReminders, 30000);
-function expSheet() {
+const INCATS = ['Зарплата', 'Підробіток', 'Репетиторство', 'Подарунок', 'Інше'];
+function expSheet(kind = 'exp') {
   const sh = $('#sheet'), k = key(cur);
-  sh.innerHTML = `<div class="pane" role="dialog" aria-label="Нова витрата"><h3>Нова витрата</h3>
-  <input id="eamt" type="number" inputmode="decimal" placeholder="Сума, грн" aria-label="Сума">
-  <div class="chips" style="margin:10px 0">${cats().map((c, i) => `<button class="chip ${i ? '' : 'on'}" data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>
-  <input id="enote" placeholder="На що (необов’язково)" aria-label="На що">
-  <div class="row" style="margin-top:10px"><input id="edate" type="date" value="${tab === 'money' && !(mcur.y === today().getFullYear() && mcur.m === today().getMonth()) ? key(new Date(mcur.y, mcur.m, 1)) : (tab === 'day' ? k : key(today()))}" aria-label="Дата"><button data-x="cancel">Скасувати</button><button class="pri" data-x="ok">Додати</button></div></div>`;
-  sh.hidden = false; setTimeout(() => $('#eamt').focus(), 50);
+  const dflt = tab === 'money' && !(mcur.y === today().getFullYear() && mcur.m === today().getMonth()) ? key(new Date(mcur.y, mcur.m, 1)) : (tab === 'day' ? k : key(today()));
+  const draw = () => {
+    const list = kind === 'inc' ? INCATS : cats().map(c => c.name);
+    sh.innerHTML = `<div class="pane" role="dialog" aria-label="Гроші"><div class="seg" style="margin-bottom:12px"><button class="${kind === 'exp' ? 'on' : ''}" data-kind="exp">Витрата</button><button class="${kind === 'inc' ? 'on' : ''}" data-kind="inc">Дохід</button></div>
+    <input id="eamt" type="number" inputmode="decimal" placeholder="Сума, грн" aria-label="Сума">
+    <div class="chips" style="margin:10px 0">${list.map((c, i) => `<button class="chip ${i ? '' : 'on'}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <input id="enote" placeholder="${kind === 'inc' ? 'Звідки (необов’язково)' : 'На що (необов’язково)'}" aria-label="Нотатка">
+    <div class="row" style="margin-top:10px"><input id="edate" type="date" value="${dflt}" aria-label="Дата"><button data-x="cancel">Скасувати</button><button class="pri" data-x="ok">Додати</button></div></div>`;
+    setTimeout(() => $('#eamt')?.focus(), 50);
+  };
+  draw(); sh.hidden = false;
   sh.onclick = e => {
+    const kb = e.target.closest('[data-kind]'); if (kb) { kind = kb.dataset.kind; draw(); return; }
     const c = e.target.closest('[data-cat]'); if (c) { sh.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b === c)); return; }
     if (e.target === sh || e.target.dataset.x === 'cancel') { sh.hidden = true; return; }
     if (e.target.dataset.x === 'ok') {
       const a = parseFloat(($('#eamt').value || '').replace(',', '.')); if (!(a > 0)) { toast('Впиши суму'); return; }
-      db.put('exp:' + nid(), { date: $('#edate').value || k, amt: a, cat: sh.querySelector('[data-cat].on')?.dataset.cat || 'Інше', note: $('#enote').value.trim() });
-      sh.hidden = true; toast('Витрату додано'); render();
+      db.put((kind === 'inc' ? 'inc:' : 'exp:') + nid(), { date: $('#edate').value || k, amt: a, cat: sh.querySelector('[data-cat].on')?.dataset.cat || 'Інше', note: $('#enote').value.trim() });
+      sh.hidden = true; toast(kind === 'inc' ? 'Дохід додано' : 'Витрату додано'); render();
     }
   };
+}
+// барабан для вибору часу
+function wheelPick(btn, onDone) {
+  const pane = btn.closest('.pane'); pane.querySelector('.wheel-pop')?.remove();
+  const [h0, m0] = btn.dataset.t.split(':').map(Number), IH = 44, R = 7;
+  const H = [...Array(24)].map((_, i) => String(i).padStart(2, '0')), M = [...Array(12)].map((_, i) => String(i * 5).padStart(2, '0'));
+  const col = (arr, id) => `<div class="wcol" id="${id}">${Array(R).fill(arr).flat().map(x => `<div>${x}</div>`).join('')}</div>`;
+  const pop = document.createElement('div'); pop.className = 'wheel-pop';
+  pop.innerHTML = `<div class="wtitle">${btn.id === 'es' ? 'Початок' : 'Кінець'}</div><div class="wheel"><div class="wband"></div>${col(H, 'wh')}<span class="wsep">:</span>${col(M, 'wm')}</div><div class="row"><button data-w="cancel">Скасувати</button><button class="pri" data-w="ok">Готово</button></div>`;
+  pane.appendChild(pop);
+  const setup = (el, arr, val) => {
+    const mid = Math.floor(R / 2) * arr.length;
+    el.scrollTop = (mid + val) * IH;
+    let t; el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => {
+      let i = Math.round(el.scrollTop / IH);
+      if (i < arr.length * 2 || i > arr.length * (R - 2)) { i = mid + (i % arr.length); el.scrollTop = i * IH; }
+      el.querySelectorAll('div').forEach((d, j) => d.classList.toggle('on', j === i));
+    }, 90); });
+    el.querySelectorAll('div')[mid + val].classList.add('on');
+    el.addEventListener('click', e => { const d = e.target.closest('div'); if (!d || d === el) return; const j = [...el.children].indexOf(d); el.scrollTo({ top: j * IH, behavior: 'smooth' }); });
+  };
+  const wh = pop.querySelector('#wh'), wm = pop.querySelector('#wm');
+  setup(wh, H, h0); setup(wm, M, Math.round(m0 / 5) % 12);
+  pop.addEventListener('click', e => {
+    const w = e.target.dataset.w; if (!w) return;
+    if (w === 'ok') { const hv = H[Math.round(wh.scrollTop / IH) % 24], mv = M[Math.round(wm.scrollTop / IH) % 12]; onDone(hv + ':' + mv); }
+    pop.remove();
+  });
 }
 
 /* ---------- Ще ---------- */
@@ -403,7 +469,7 @@ V.year = () => {
     for (let d = 1; d <= 31; d++) { if (d > n) { mood += '<i class="no"></i>'; cry += '<i class="no"></i>'; per += '<i class="no"></i>'; continue; }
       const o = day(key(new Date(y, m, d)));
       mood += `<i${o.mood != null ? ` style="background:${MOODS[o.mood].c}"` : ''}></i>`; cry += `<i${o.cry != null ? ` style="background:${CRY[o.cry]}"` : ''}></i>`;
-      per += `<i${o.period ? ' style="background:#9b3349"' : ''}></i>`; if (o.period) pd++; if (o.mood != null) mc[o.mood]++; if (o.cry != null) cc[o.cry]++; if (o.sport) sport[o.sport] = (sport[o.sport] || 0) + 1;
+      per += `<i${o.period ? ' style="background:#9b3349"' : ''}></i>`; if (o.period) pd++; if (o.mood != null) mc[o.mood]++; if (o.cry != null) cc[o.cry]++; { const sk = o.sport || (o.sportText ? 'Інше' : null); if (sk) sport[sk] = (sport[sk] || 0) + 1; }
       if (o.read || o.pages) rd++; pages += +o.pages || 0; if (o.food === 'home') home++; if (o.food === 'del') del++; } }
   const books = db.list('book:').filter(([, b]) => b.status === 'done' && (b.end || '').startsWith(y)).length;
   const mon = [...Array(12)].map((_, m) => db.list('exp:').filter(([, e]) => (e.date || '').startsWith(mkey(y, m))).reduce((a, [, e]) => a + e.amt, 0));
@@ -412,7 +478,7 @@ V.year = () => {
   <section class="card c-bl"><h3>Настрій року</h3><div class="mos">${mood}</div><div class="legend">${MOODS.map((x, i) => `<span><i style="background:${x.c}"></i>${x.n} · ${mc[i]}</span>`).join('')}</div></section>
   <section class="card c-bl"><h3>Сльози</h3><div class="mos">${cry}</div><div class="legend"><span><i style="background:${CRY[0]}"></i>не плакала · ${cc[0]}</span><span><i style="background:${CRY[1]}"></i>плакала · ${cc[1]}</span></div></section>
   <section class="card c-bu"><h3>Цикл</h3><div class="mos">${per}</div><div class="legend"><span><i style="background:#9b3349"></i>днів менструації · ${pd}</span></div></section>
-  <section class="card c-ol"><h3>Рік у цифрах</h3><div class="stats">${stat(books, 'книжок')}${stat(rd, 'днів читання')}${stat(pages, 'сторінок')}${stat(spT, 'тренувань')}${SPORTS.map(s => stat(sport[s] || 0, s.toLowerCase())).join('')}${stat(home, 'днів домашньої їжі')}${stat(del, 'днів доставки')}${stat(money(mon.reduce((a, b) => a + b, 0)), 'витрачено')}</div></section>
+  <section class="card c-ol"><h3>Рік у цифрах</h3><div class="stats">${stat(books, 'книжок')}${stat(rd, 'днів читання')}${stat(pages, 'сторінок')}${stat(spT, 'тренувань')}${SPORTS.map(s => stat(sport[s] || 0, s.toLowerCase())).join('')}${stat(home, 'днів домашньої їжі')}${stat(del, 'днів доставки')}${stat(money(db.list('inc:').filter(([, e]) => (e.date || '').startsWith(y + '-')).reduce((a, [, e]) => a + e.amt, 0)), 'дохід')}${stat(money(mon.reduce((a, b) => a + b, 0)), 'витрачено')}</div></section>
   <section class="card c-bu"><h3>Витрати по місяцях</h3>${mon.map((v, m) => `<div class="mrow"><span>${MS[m]}</span>${bar(v/mx)}<b>${v ? money(v) : '—'}</b></div>`).join('')}</section>`;
 };
 
@@ -454,11 +520,14 @@ function actions(b, a, v, k, mk) {
     food: () => upd('day:' + k, o => { o.food = o.food === v ? null : v; }),
     sport: () => upd('day:' + k, o => { o.sport = o.sport === v ? null : v; }),
     read: () => upd('day:' + k, o => { o.read = !o.read; }),
-    expsheet: expSheet,
+    expsheet: () => expSheet(v === 'inc' ? 'inc' : 'exp'),
     period: () => upd('day:' + v, o => { o.period = !o.period; if (!o.period) delete o.flow; }),
     flow: () => upd('day:' + b.dataset.d, o => { o.flow = o.flow === v ? null : v; }),
     sym: () => upd('day:' + b.dataset.d, o => { const s = o.sym || []; o.sym = s.includes(v) ? s.filter(x => x !== v) : [...s, v]; }),
     csel: () => { cycSel = v; render(); },
+    cstep: () => { const ci = cycleInfo(), f = b.dataset.f, lim = f === 'len' ? [15, 60] : [2, 10]; upd('settings', o => { o.cycle = o.cycle || {}; o.cycle[f] = Math.max(lim[0], Math.min(lim[1], (+o.cycle[f] || ci[f]) + +v)); }); },
+    creset: () => upd('settings', o => { if (o.cycle) delete o.cycle[b.dataset.f]; }),
+    incdel: () => { if (sure(b)) { db.put('inc:' + v, null); render(); } },
     cycics: () => { const ci = cycleInfo(); if (ci.next) openIcs(icsAllDay('cycle-' + ci.next, ci.next, 'Менструація (прогноз)', 5), 'cykl'); },
     evnew: () => evSheet(null, v),
     notif: async () => { try { await Notification.requestPermission(); } catch (e) {} render(); },
