@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Мій планер</title>
+<meta name="theme-color" content="#f7f2e4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Мій планер">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,400;1,500&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo"><span>Мій</span><b>ПЛАНЕР</b></div>
+  <button class="sync" id="sync" aria-label="Синхронізація"></button>
+</header>
+<main id="view"></main>
+<nav class="tabbar" aria-label="Розділи">
+  <a href="#day" data-tab="day"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/></svg>День</a>
+  <a href="#week" data-tab="week"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M9 10v9M14 10v9"/></svg>Тиждень</a>
+  <a href="#month" data-tab="month"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM8 3v5M16 3v5M4 11h16"/></svg>Місяць</a>
+  <a href="#money" data-tab="money"><svg viewBox="0 0 24 24"><path d="M3 7h18v11H3zM3 11h18M7 15h3"/></svg>Гроші</a>
+  <a href="#more" data-tab="more"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/></svg>Ще</a>
+</nav>
+<div id="sheet" hidden></div>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
